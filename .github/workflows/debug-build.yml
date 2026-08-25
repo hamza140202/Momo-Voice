@@ -12,6 +12,9 @@ jobs:
   debug-build:
     name: Build Debug APK
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
 
     steps:
       - name: Checkout
