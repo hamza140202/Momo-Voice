@@ -31,20 +31,29 @@ jobs:
       - name: Build Debug APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Upload APK
+      - name: List APK files
+        run: find app/build/outputs/apk/ -name '*.apk' -exec ls -lh {} \;
+
+      - name: Send APK to Telegram
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          APK=$(find app/build/outputs/apk/ -name '*.apk' | head -1)
+          SIZE=$(stat -c%s "$APK")
+          echo "Sending $APK ($SIZE bytes) to Telegram"
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
+            -F "chat_id=${TELEGRAM_CHAT_ID}" \
+            -F "document=@${APK}" \
+            -F "caption=Momo Voice v0.1.0 Debug APK"
+
+      - name: Upload artifact as backup
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Momo-Voice-debug
           path: app/build/outputs/apk/debug/
           retention-days: 30
-
-      - name: Upload build logs on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-logs
-          path: build.log
-          retention-days: 3
