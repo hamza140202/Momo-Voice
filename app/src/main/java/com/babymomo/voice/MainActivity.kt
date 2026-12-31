@@ -25,5 +25,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        UpdateChecker.check(this)
     }
 }
